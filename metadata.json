@@ -1,0 +1,6 @@
+{
+  "name": "EcoScan – Shazam cho rác tái chế",
+  "description": "Ứng dụng phân loại rác tái chế bằng AI trong 2 giây, hướng dẫn sơ chế đúng cách, bản đồ điểm thu gom tại Quy Nhơn và ví điểm xanh đổi voucher cà phê, cây xanh.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

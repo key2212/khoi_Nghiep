@@ -1,0 +1,341 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'danhobama1111@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.orgUnit is string && data.orgUnit.size() >= 1 && data.orgUnit.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.points is number && data.points >= 0 && data.points <= 1000000
+        && data.totalScans is number && data.totalScans >= 0 && data.totalScans <= 1000000
+        && data.totalVerified is number && data.totalVerified >= 0 && data.totalVerified <= 1000000
+        && (!('dailyEarnCount' in data) || (data.dailyEarnCount is number && data.dailyEarnCount >= 0 && data.dailyEarnCount <= 100))
+        && (!('dailyEarnDate' in data) || (data.dailyEarnDate is string && data.dailyEarnDate.size() <= 20))
+        && data.photoShareConsent is bool
+        && data.role in ['user', 'partner', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.orgUnit is string && data.orgUnit.size() >= 1 && data.orgUnit.size() <= 120
+        && data.points is number && data.points >= 0 && data.points <= 1000000
+        && data.totalVerified is number && data.totalVerified >= 0 && data.totalVerified <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.recyclable is bool
+        && data.binLabel is string && data.binLabel.size() >= 1 && data.binLabel.size() <= 80
+        && data.pointsAward is number && data.pointsAward >= 0 && data.pointsAward <= 200
+        && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 10 && data.steps[0] is string
+        && (!('warning' in data) || (data.warning is string && data.warning.size() <= 300))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollectionPoint(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 240
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.openingHours is string && data.openingHours.size() >= 1 && data.openingHours.size() <= 100
+        && data.acceptedTypes is list && data.acceptedTypes.size() >= 1 && data.acceptedTypes.size() <= 10 && data.acceptedTypes[0] is string
+        && data.partnerId is string && data.partnerId.size() <= 128
+        && data.qrCode is string && data.qrCode.size() >= 1 && data.qrCode.size() <= 64
+        && data.kind in ['dropoff', 'reward', 'both']
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && data.status in ['active', 'maintenance']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartner(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.type is string && data.type.size() >= 1 && data.type.size() <= 80
+        && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 80
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 240
+        && data.status in ['active', 'trial', 'paused']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoucher(data) {
+      return data.partnerId is string && data.partnerId.size() >= 1 && data.partnerId.size() <= 128
+        && data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 140
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && data.category in ['coffee', 'plant', 'eco', 'campus']
+        && data.pointsCost is number && data.pointsCost >= 1 && data.pointsCost <= 50000
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 100000
+        && data.expiryDate is string && data.expiryDate.size() >= 1 && data.expiryDate.size() <= 30
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 300))
+        && data.status in ['active', 'paused']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScanRecord(data) {
+      return data.userId is string && isValidId(data.userId)
+        && data.predictedMaterialId is string && data.predictedMaterialId.size() >= 1 && data.predictedMaterialId.size() <= 64
+        && data.predictedName is string && data.predictedName.size() >= 1 && data.predictedName.size() <= 120
+        && data.confirmedMaterialId is string && data.confirmedMaterialId.size() >= 1 && data.confirmedMaterialId.size() <= 64
+        && data.confirmedName is string && data.confirmedName.size() >= 1 && data.confirmedName.size() <= 120
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.recyclable is bool
+        && data.imageHash is string && data.imageHash.size() >= 1 && data.imageHash.size() <= 80
+        && data.verifiedAtDropOff is bool
+        && (!('dropOffPointId' in data) || (data.dropOffPointId is string && data.dropOffPointId.size() <= 128))
+        && data.pointsEarned is number && data.pointsEarned >= 0 && data.pointsEarned <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPointTransaction(data) {
+      return data.userId is string && isValidId(data.userId)
+        && data.type in ['earn', 'redeem']
+        && data.points is number && data.points >= 1 && data.points <= 50000
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 200
+        && (!('refId' in data) || (data.refId is string && data.refId.size() <= 128))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVoucherRedemption(data) {
+      return data.userId is string && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.voucherId is string && data.voucherId.size() >= 1 && data.voucherId.size() <= 128
+        && data.voucherTitle is string && data.voucherTitle.size() >= 1 && data.voucherTitle.size() <= 140
+        && data.partnerId is string && data.partnerId.size() >= 1 && data.partnerId.size() <= 128
+        && data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 140
+        && data.pointsCost is number && data.pointsCost >= 1 && data.pointsCost <= 50000
+        && data.redemptionCode is string && data.redemptionCode.size() >= 4 && data.redemptionCode.size() <= 32
+        && data.status in ['issued', 'used']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPointReport(data) {
+      return data.pointId is string && data.pointId.size() >= 1 && data.pointId.size() <= 128
+        && data.pointName is string && data.pointName.size() >= 1 && data.pointName.size() <= 140
+        && data.reporterUid is string && isValidId(data.reporterUid)
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300
+        && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    // Admins registry (read own doc to verify admin status)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, write: if false;
+    }
+
+    // Users (private profile with PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['displayName', 'orgUnit', 'points', 'totalScans', 'totalVerified', 'photoShareConsent', 'role', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['displayName', 'email', 'orgUnit', 'points', 'totalScans', 'totalVerified', 'dailyEarnCount', 'dailyEarnDate', 'photoShareConsent', 'role', 'createdAt', 'updatedAt'])
+        && incoming().role == 'user'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming()) && (
+        isAdmin() || (
+          isOwner(userId)
+          && incoming().role == existing().role
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'orgUnit', 'points', 'totalScans', 'totalVerified', 'dailyEarnCount', 'dailyEarnDate', 'photoShareConsent', 'updatedAt'])
+        )
+      );
+      allow delete: if false;
+    }
+
+    // Public leaderboard (no PII)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().keys().hasAll(['userId', 'displayName', 'orgUnit', 'points', 'totalVerified', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'orgUnit', 'points', 'totalVerified', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidLeaderboardEntry(incoming()) && (
+        isAdmin() || (
+          isOwner(userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'orgUnit', 'points', 'totalVerified', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Public catalogs (admin-managed)
+    match /materials/{materialId} {
+      allow get: if isValidId(materialId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming())
+        && incoming().keys().hasAll(['code', 'name', 'category', 'recyclable', 'binLabel', 'pointsAward', 'steps', 'updatedAt'])
+        && incoming().keys().hasOnly(['code', 'name', 'category', 'recyclable', 'binLabel', 'pointsAward', 'steps', 'warning', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'category', 'recyclable', 'binLabel', 'pointsAward', 'steps', 'warning', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    match /collectionPoints/{pointId} {
+      allow get: if isValidId(pointId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(pointId) && isValidCollectionPoint(incoming())
+        && incoming().keys().hasAll(['name', 'address', 'lat', 'lng', 'openingHours', 'acceptedTypes', 'partnerId', 'qrCode', 'kind', 'status', 'updatedAt'])
+        && incoming().keys().hasOnly(['name', 'address', 'lat', 'lng', 'openingHours', 'acceptedTypes', 'partnerId', 'qrCode', 'kind', 'description', 'status', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(pointId) && isValidCollectionPoint(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'lat', 'lng', 'openingHours', 'acceptedTypes', 'partnerId', 'qrCode', 'kind', 'description', 'status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(pointId);
+    }
+
+    match /partners/{partnerId} {
+      allow get: if isValidId(partnerId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(partnerId) && isValidPartner(incoming())
+        && incoming().keys().hasAll(['name', 'type', 'packageName', 'address', 'status', 'updatedAt'])
+        && incoming().keys().hasOnly(['name', 'type', 'packageName', 'address', 'status', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(partnerId) && isValidPartner(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'packageName', 'address', 'status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(partnerId);
+    }
+
+    match /vouchers/{voucherId} {
+      allow get: if isValidId(voucherId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(voucherId) && isValidVoucher(incoming())
+        && incoming().keys().hasAll(['partnerId', 'partnerName', 'title', 'category', 'pointsCost', 'quantity', 'expiryDate', 'status', 'updatedAt'])
+        && incoming().keys().hasOnly(['partnerId', 'partnerName', 'title', 'description', 'category', 'pointsCost', 'quantity', 'expiryDate', 'imageUrl', 'status', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(voucherId) && isValidVoucher(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['partnerId', 'partnerName', 'title', 'description', 'category', 'pointsCost', 'quantity', 'expiryDate', 'imageUrl', 'status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(voucherId);
+    }
+
+    // Per-user scan history
+    match /scans/{scanId} {
+      allow get: if isValidId(scanId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(scanId) && isValidScanRecord(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().keys().hasAll(['userId', 'predictedMaterialId', 'predictedName', 'confirmedMaterialId', 'confirmedName', 'confidence', 'recyclable', 'imageHash', 'verifiedAtDropOff', 'pointsEarned', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'predictedMaterialId', 'predictedName', 'confirmedMaterialId', 'confirmedName', 'confidence', 'recyclable', 'imageHash', 'verifiedAtDropOff', 'dropOffPointId', 'pointsEarned', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(scanId) && isValidScanRecord(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['confirmedMaterialId', 'confirmedName', 'verifiedAtDropOff', 'dropOffPointId', 'pointsEarned', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(scanId);
+    }
+
+    // Immutable point ledger
+    match /pointTransactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(txId) && isValidPointTransaction(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().keys().hasAll(['userId', 'type', 'points', 'source', 'createdAt'])
+        && incoming().keys().hasOnly(['userId', 'type', 'points', 'source', 'refId', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Voucher redemption tickets (terminal state locked: issued -> used)
+    match /voucherRedemptions/{redemptionId} {
+      allow get: if isValidId(redemptionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(redemptionId) && isValidVoucherRedemption(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'issued'
+        && incoming().keys().hasAll(['userId', 'userName', 'voucherId', 'voucherTitle', 'partnerId', 'partnerName', 'pointsCost', 'redemptionCode', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'userName', 'voucherId', 'voucherTitle', 'partnerId', 'partnerName', 'pointsCost', 'redemptionCode', 'status', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(redemptionId) && isValidVoucherRedemption(incoming())
+        && existing().status == 'issued'
+        && incoming().status == 'used'
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Collection point accuracy reports
+    match /pointReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().reporterUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.reporterUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(reportId) && isValidPointReport(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().keys().hasAll(['pointId', 'pointName', 'reporterUid', 'reason', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['pointId', 'pointName', 'reporterUid', 'reason', 'status', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(reportId) && isValidPointReport(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // Connectivity test doc (read denied safely for offline check)
+    match /test/{docId} {
+      allow read: if false;
+      allow write: if false;
+    }
+  }
+}

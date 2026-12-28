@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing points wallet and consent settings.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "orgUnit": { "type": "string", "maxLength": 120 },
+        "points": { "type": "number" },
+        "totalScans": { "type": "number" },
+        "totalVerified": { "type": "number" },
+        "dailyEarnCount": { "type": "number" },
+        "dailyEarnDate": { "type": "string", "maxLength": 20 },
+        "photoShareConsent": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "partner", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "orgUnit", "points", "totalScans", "totalVerified", "photoShareConsent", "role", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard summary for students and community members.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "orgUnit": { "type": "string", "maxLength": 120 },
+        "points": { "type": "number" },
+        "totalVerified": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "orgUnit", "points", "totalVerified", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Recyclable or non-recyclable waste material definition and preparation guide.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "recyclable": { "type": "boolean" },
+        "binLabel": { "type": "string", "maxLength": 80 },
+        "pointsAward": { "type": "number" },
+        "steps": { "type": "array" },
+        "warning": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "category", "recyclable", "binLabel", "pointsAward", "steps", "updatedAt"]
+    },
+    "CollectionPoint": {
+      "title": "CollectionPoint",
+      "description": "Drop-off recycling or reward partner location with map coordinates.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 140 },
+        "address": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "openingHours": { "type": "string", "maxLength": 100 },
+        "acceptedTypes": { "type": "array" },
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "qrCode": { "type": "string", "maxLength": 64 },
+        "kind": { "type": "string", "enum": ["dropoff", "reward", "both"] },
+        "description": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["active", "maintenance"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "address", "lat", "lng", "openingHours", "acceptedTypes", "partnerId", "qrCode", "kind", "status", "updatedAt"]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "Local cafe, nursery, or recycling partner entity.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 140 },
+        "type": { "type": "string", "maxLength": 80 },
+        "packageName": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["active", "trial", "paused"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "packageName", "address", "status", "updatedAt"]
+    },
+    "Voucher": {
+      "title": "Voucher",
+      "description": "Redeemable eco reward voucher issued by partners.",
+      "type": "object",
+      "properties": {
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "partnerName": { "type": "string", "maxLength": 140 },
+        "title": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "enum": ["coffee", "plant", "eco", "campus"] },
+        "pointsCost": { "type": "number" },
+        "quantity": { "type": "number" },
+        "expiryDate": { "type": "string", "maxLength": 30 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["partnerId", "partnerName", "title", "category", "pointsCost", "quantity", "expiryDate", "status", "updatedAt"]
+    },
+    "ScanRecord": {
+      "title": "ScanRecord",
+      "description": "Individual waste photo classification record with optional user label correction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "predictedMaterialId": { "type": "string", "maxLength": 64 },
+        "predictedName": { "type": "string", "maxLength": 120 },
+        "confirmedMaterialId": { "type": "string", "maxLength": 64 },
+        "confirmedName": { "type": "string", "maxLength": 120 },
+        "confidence": { "type": "number" },
+        "recyclable": { "type": "boolean" },
+        "imageHash": { "type": "string", "maxLength": 80 },
+        "verifiedAtDropOff": { "type": "boolean" },
+        "dropOffPointId": { "type": "string", "maxLength": 128 },
+        "pointsEarned": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "predictedMaterialId", "predictedName", "confirmedMaterialId", "confirmedName", "confidence", "recyclable", "imageHash", "verifiedAtDropOff", "pointsEarned", "createdAt", "updatedAt"]
+    },
+    "PointTransaction": {
+      "title": "PointTransaction",
+      "description": "Immutable green point earn or redeem transaction record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["earn", "redeem"] },
+        "points": { "type": "number" },
+        "source": { "type": "string", "maxLength": 200 },
+        "refId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "points", "source", "createdAt"]
+    },
+    "VoucherRedemption": {
+      "title": "VoucherRedemption",
+      "description": "Redeemed voucher QR code ticket verified at local partners.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "voucherId": { "type": "string", "maxLength": 128 },
+        "voucherTitle": { "type": "string", "maxLength": 140 },
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "partnerName": { "type": "string", "maxLength": 140 },
+        "pointsCost": { "type": "number" },
+        "redemptionCode": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["issued", "used"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "voucherId", "voucherTitle", "partnerId", "partnerName", "pointsCost", "redemptionCode", "status", "createdAt", "updatedAt"]
+    },
+    "PointReport": {
+      "title": "PointReport",
+      "description": "User report for outdated or closed collection points.",
+      "type": "object",
+      "properties": {
+        "pointId": { "type": "string", "maxLength": 128 },
+        "pointName": { "type": "string", "maxLength": 140 },
+        "reporterUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pointId", "pointName", "reporterUid", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles and point wallet balances."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard entries."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Admin-managed library of waste materials and preparation guides."
+    },
+    "/collectionPoints/{pointId}": {
+      "schema": { "$ref": "#/entities/CollectionPoint" },
+      "description": "Map collection and reward redemption locations around Quy Nhon."
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/Partner" },
+      "description": "Registered local cafe, plant, and recycling partners."
+    },
+    "/vouchers/{voucherId}": {
+      "schema": { "$ref": "#/entities/Voucher" },
+      "description": "Redeemable voucher offers."
+    },
+    "/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanRecord" },
+      "description": "User-owned waste photo scan history."
+    },
+    "/pointTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/PointTransaction" },
+      "description": "Immutable green point ledger per user."
+    },
+    "/voucherRedemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/VoucherRedemption" },
+      "description": "Voucher redemption tickets for QR verification."
+    },
+    "/pointReports/{reportId}": {
+      "schema": { "$ref": "#/entities/PointReport" },
+      "description": "Community-submitted collection point accuracy reports."
+    }
+  }
+}
